@@ -2,6 +2,12 @@
 
 Data engineering and analytics pipeline designed to reconcile warehouse operations data across disparate systems (WMS, ERP, TMS). The pipeline identifies cross-system discrepancies, computes operational KPIs, and exports dimensional models optimized for Power BI reporting.
 
+## A discrepancy you can reproduce
+
+The reconciliation test creates three warehouse item rows for order `o1`, while the transportation feed reports two items. The checker groups the warehouse rows by order and compares counts. It flags `QUANTITY_MISMATCH` for this order. A shipped-units report would differ by one unit depending on which feed it used. The exception tells an analyst where to investigate before publishing the total.
+
+Run `python -m pytest tests/test_reconciliation.py -k quantity_mismatch` with the project dependencies installed. This example uses simulated records.
+
 ## Overview
 
 Distribution hubs frequently utilize disparate software platforms. Data inconsistencies across Warehouse Management Systems (WMS), Enterprise Resource Planning (ERP), and Transportation Management Systems (TMS) lead to operational inefficiencies.
