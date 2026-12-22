@@ -1,110 +1,75 @@
 # Warehouse Operations Analytics
 
-Data engineering and analytics pipeline designed to reconcile warehouse operations data across disparate systems (WMS, ERP, TMS). The pipeline identifies cross-system discrepancies, computes operational KPIs, and exports dimensional models optimized for Power BI reporting.
+A Python pipeline that checks whether warehouse (WMS), ERP and transportation (TMS) feeds agree before operational KPIs are published, then exports a star schema for a Power BI dashboard.
 
-## A discrepancy you can reproduce
+<!-- Visuals to add:
+     1. docs/images/dashboard_overview.png - page 1 of the Power BI report (KPI cards + exceptions)
+     2. docs/images/exceptions_by_type.png - exceptions by type and severity
+     3. docs/images/pipeline.png           - feeds -> reconciliation -> KPIs -> Power BI export
+-->
 
-The reconciliation test creates three warehouse item rows for order `o1`, while the transportation feed reports two items. The checker groups the warehouse rows by order and compares counts. It flags `QUANTITY_MISMATCH` for this order. A shipped-units report would differ by one unit depending on which feed it used. The exception tells an analyst where to investigate before publishing the total.
+## Business problem
 
-Run `python -m pytest tests/test_reconciliation.py -k quantity_mismatch` with the project dependencies installed. This example uses simulated records.
+When three systems record the same order, they rarely agree. A shipped-units number pulled from the warehouse feed can differ from the one in the transport feed, and nobody notices until a manager asks why two reports disagree. This project finds those disagreements first.
 
-## Overview
+## Key findings
 
-Distribution hubs frequently utilize disparate software platforms. Data inconsistencies across Warehouse Management Systems (WMS), Enterprise Resource Planning (ERP), and Transportation Management Systems (TMS) lead to operational inefficiencies.
+The feeds are built from the public [Olist e-commerce dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (about 100K orders, 2016 to 2018) split into three systems with controlled drift: dropped records, timestamp jitter and price changes. The numbers below come from that simulated drift, not a real warehouse.
 
-This project simulates multi-system data drift using the [Olist E-commerce Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). The dataset is partitioned into three system feeds with controlled data drift, followed by automated reconciliation procedures to detect anomalies and evaluate core metrics.
+- About 8,000 reconciliation exceptions. Roughly half come from WMS-to-TMS mismatches and about 39% from WMS-to-ERP mismatches.
+- Fill rate 97.8%, on-time delivery 89%, average order cycle time 12.6 days.
+- Every exception has a type (quantity mismatch, orphan record, price anomaly, timestamp out of sequence) and a severity, so an analyst can clear the critical ones before a KPI goes out.
 
-### Core Features
+A small case you can reproduce: the test fixture has three warehouse rows for order `o1` and two in the transport feed. The checker groups by order, compares counts and raises `QUANTITY_MISMATCH`.
 
-- **Multi-System Ingestion**: Ingests CSV batch data (WMS), REST API endpoints (ERP), and JSON payloads (TMS).
-- **Data Reconciliation**: Detects orphaned records, quantity mismatches, price anomalies, and timeline sequence violations.
-- **KPI Engine**: Computes inventory turnover, ABC classification, fill rates, order cycle times, and dock-to-ship metrics.
-- **Dimensional Modeling**: Exports cleaned `fact` and `dim` tables in a Star Schema format for Power BI consumption.
+```bash
+python -m pytest tests/test_reconciliation.py -k quantity_mismatch
+```
 
-## Dashboard Preview
+## Architecture and stack
 
-Analytical outputs are aggregated and visualized in a Power BI dashboard tracking operational KPIs and exceptions.
+| Step | Code | Tools |
+|---|---|---|
+| Split Olist into WMS (CSV), ERP (REST) and TMS (JSON) feeds with drift | `scripts/01_split_to_feeds.py`, `config/settings.yaml` | pandas |
+| Serve the ERP item master | `erp_api/` | FastAPI |
+| Ingest the three feeds | `src/ingestion/` | pandas, requests |
+| Reconcile across systems | `src/reconciliation/` | pandas |
+| Compute KPIs (turnover, ABC class, fill rate, cycle time, dock-to-ship) | `src/kpis/` | pandas |
+| Export fact and dimension tables plus a data dictionary | `scripts/03_export_powerbi.py` | pandas |
+| Report | `dashboards/Warehouse_Operations_Dashboard.pbix` ([PDF export](dashboards/Warehouse_Operations_Dashboard.pdf)) | Power BI |
 
-- **[View the Dashboard Export (PDF)](dashboards/Warehouse_Operations_Dashboard.pdf)**
+Tolerances and drift settings live in `config/settings.yaml`.
 
-*(Note: To view the interactive model, open `dashboards/Warehouse_Operations_Dashboard.pbix` with Power BI Desktop).*
+## Run it locally
 
-## Architecture
-
-Data flows through four primary pipeline stages:
-
-1. **Preparation and Partitioning**: Raw data is split into WMS, TMS, and ERP feeds. Controlled drift (missing records, timestamp jitter) is introduced.
-2. **Ingestion**: The pipeline loads data from local storage and the ERP FastAPI service.
-3. **Reconciliation and Metrics**: A Pandas analytics engine processes the feeds, generates exception reports, and calculates operational metrics.
-4. **Export**: Processed output is structured into a dimensional model and written to `data/powerbi/`.
-
-## Getting Started
-
-### Prerequisites
-
-- Python 3.10+
-
-### Installation
-
-Clone the repository and set up the environment:
+Requires Python 3.10+.
 
 ```bash
 git clone https://github.com/atharvasathaye/warehouse-ops-analytics.git
 cd warehouse-ops-analytics
-
 python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-```
 
-## Execution Workflow
-
-### 1. Data Preparation
-
-Download the Olist dataset from [Kaggle](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) and place the CSV files in `data/raw/`.
-
-Execute the partition script to generate system feeds and inject controlled drift:
-
-```bash
+# 1. Download the Olist CSVs from Kaggle into data/raw/, then check them
+python scripts/00_download_data.py
+# 2. Build the three feeds with drift
 python scripts/01_split_to_feeds.py
-```
-
-### 2. ERP Service Execution
-
-The ERP item master is exposed via a FastAPI application. Start the server in a separate process:
-
-```bash
+# 3. Start the ERP API in a second terminal (or pass --skip-api below)
 uvicorn erp_api.main:app --reload
-```
-
-### 3. Pipeline Execution
-
-Run the ingestion, reconciliation, and KPI calculation pipeline:
-
-```bash
+# 4. Ingest, reconcile, compute KPIs
 python scripts/02_run_pipeline.py
-```
-
-*(Use the `--skip-api` flag to read ERP data directly from disk).*
-
-### 4. Power BI Export
-
-Structure processed outputs into dimensional schema tables:
-
-```bash
+# 5. Write the Power BI tables to data/powerbi/
 python scripts/03_export_powerbi.py
+
+pytest
 ```
 
-Output CSV files and `data_dictionary.csv` will be generated in `data/powerbi/`.
-
-## Configuration
-
-Pipeline settings (tolerances, drift parameters, API endpoints) are configured in `config/settings.yaml`. Environment variables can be defined using a `.env` file based on `.env.example`.
+Open the `.pbix` in Power BI Desktop and point it at `data/powerbi/` to refresh.
 
 ## License
 
-MIT License. See [LICENSE](LICENSE) for details.
+MIT. See [LICENSE](LICENSE).
 
 ## Author
 
