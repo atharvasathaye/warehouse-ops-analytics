@@ -4,8 +4,6 @@ Tests for the ERP API.
 import pytest
 from fastapi.testclient import TestClient
 import pandas as pd
-from pathlib import Path
-import os
 
 from erp_api.main import app
 from erp_api.data_loader import store
