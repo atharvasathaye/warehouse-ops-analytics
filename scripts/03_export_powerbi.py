@@ -38,9 +38,7 @@ def export_to_powerbi() -> None:
     pbi_dir.mkdir(parents=True, exist_ok=True)
     logger.info(f"Exporting data from {processed_dir} to {pbi_dir}...")
 
-    # -------------------------------------------------------
     # Load all processed data files
-    # -------------------------------------------------------
     try:
         wms_orders = pd.read_csv(processed_dir / "wms_orders_processed.csv")
         wms_items = pd.read_csv(processed_dir / "wms_order_items_processed.csv")
@@ -60,10 +58,8 @@ def export_to_powerbi() -> None:
     dock_to_ship = _safe_load(processed_dir / "dock_to_ship.csv")
     otd = _safe_load(processed_dir / "on_time_delivery.csv")
 
-    # -------------------------------------------------------
     # FACT: fact_orders.csv
     # Order-level with all timestamps and KPI columns
-    # -------------------------------------------------------
     logger.info("Building fact_orders...")
     fact_orders = wms_orders.copy()
 
@@ -104,10 +100,8 @@ def export_to_powerbi() -> None:
     fact_orders.to_csv(pbi_dir / "fact_orders.csv", index=False)
     logger.info(f"  fact_orders: {len(fact_orders):,} rows")
 
-    # -------------------------------------------------------
     # FACT: fact_order_items.csv
     # Line-item detail with ABC class
-    # -------------------------------------------------------
     logger.info("Building fact_order_items...")
     abc_merge_cols = [c for c in ["product_id", "abc_class", "total_revenue", "rank"]
                       if c in abc_classes.columns]
@@ -117,10 +111,8 @@ def export_to_powerbi() -> None:
     fact_items.to_csv(pbi_dir / "fact_order_items.csv", index=False)
     logger.info(f"  fact_order_items: {len(fact_items):,} rows")
 
-    # -------------------------------------------------------
     # DIM: dim_products.csv
     # Product master with ABC class
-    # -------------------------------------------------------
     logger.info("Building dim_products...")
     dim_products = erp_products.merge(
         abc_classes[abc_merge_cols], on="product_id", how="left"
@@ -128,10 +120,8 @@ def export_to_powerbi() -> None:
     dim_products.to_csv(pbi_dir / "dim_products.csv", index=False)
     logger.info(f"  dim_products: {len(dim_products):,} rows")
 
-    # -------------------------------------------------------
     # DIM: dim_sellers.csv
     # Seller info from TMS
-    # -------------------------------------------------------
     logger.info("Building dim_sellers...")
     seller_cols = [c for c in ["seller_id", "seller_city", "seller_state"]
                    if c in tms_shipments.columns]
@@ -142,10 +132,8 @@ def export_to_powerbi() -> None:
     else:
         logger.warning("  Seller columns not found in TMS data, skipping dim_sellers.")
 
-    # -------------------------------------------------------
     # DIM: dim_customers.csv
     # Customer info — load from raw Olist customers data
-    # -------------------------------------------------------
     logger.info("Building dim_customers...")
     raw_customers_path = raw_dir / "olist_customers_dataset.csv"
     if raw_customers_path.exists():
@@ -170,23 +158,17 @@ def export_to_powerbi() -> None:
         else:
             logger.warning("  Customer data not available, skipping dim_customers.")
 
-    # -------------------------------------------------------
     # FACT: fact_exceptions.csv
-    # -------------------------------------------------------
     logger.info("Building fact_exceptions...")
     exceptions.to_csv(pbi_dir / "fact_exceptions.csv", index=False)
     logger.info(f"  fact_exceptions: {len(exceptions):,} rows")
 
-    # -------------------------------------------------------
     # FACT: fact_kpi_summary.csv
-    # -------------------------------------------------------
     logger.info("Building fact_kpi_summary...")
     kpi_summary.to_csv(pbi_dir / "fact_kpi_summary.csv", index=False)
     logger.info(f"  fact_kpi_summary: {len(kpi_summary):,} rows")
 
-    # -------------------------------------------------------
     # DATA DICTIONARY
-    # -------------------------------------------------------
     logger.info("Building data_dictionary...")
     data_dict = _build_data_dictionary()
     pd.DataFrame(data_dict).to_csv(pbi_dir / "data_dictionary.csv", index=False)

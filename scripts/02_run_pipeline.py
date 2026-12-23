@@ -64,9 +64,7 @@ def run_pipeline(dry_run: bool = False, skip_api: bool = False) -> None:
             logger.error("Some data directories are missing. Run scripts/01_split_to_feeds.py first.")
         return
 
-    # =========================================================
     # PHASE 1: DATA INGESTION
-    # =========================================================
     logger.info("=" * 60)
     logger.info("PHASE 1: DATA INGESTION")
     logger.info("=" * 60)
@@ -106,9 +104,7 @@ def run_pipeline(dry_run: bool = False, skip_api: bool = False) -> None:
     tms_shipments = tms_ingest.ingest_tms(tms_staged)
     logger.info(f"  TMS: {len(tms_shipments):,} shipments")
 
-    # =========================================================
     # PHASE 2: RECONCILIATION & EXCEPTION DETECTION
-    # =========================================================
     logger.info("=" * 60)
     logger.info("PHASE 2: RECONCILIATION & EXCEPTION DETECTION")
     logger.info("=" * 60)
@@ -165,9 +161,7 @@ def run_pipeline(dry_run: bool = False, skip_api: bool = False) -> None:
     exception_report.save_exception_report(exception_df, exception_path)
     logger.info(f"  Total exceptions: {len(exception_df)} → saved to {exception_path}")
 
-    # =========================================================
     # PHASE 3: KPI COMPUTATION
-    # =========================================================
     logger.info("=" * 60)
     logger.info("PHASE 3: KPI COMPUTATION")
     logger.info("=" * 60)
@@ -221,9 +215,7 @@ def run_pipeline(dry_run: bool = False, skip_api: bool = False) -> None:
     )
     logger.info(f"  Picks/hour computed for {len(picks_df)} days")
 
-    # =========================================================
     # PHASE 4: SAVE RESULTS
-    # =========================================================
     logger.info("=" * 60)
     logger.info("PHASE 4: SAVING RESULTS")
     logger.info("=" * 60)
@@ -288,9 +280,7 @@ def run_pipeline(dry_run: bool = False, skip_api: bool = False) -> None:
 
     logger.info(f"All results saved to {processed_dir}")
 
-    # =========================================================
     # SUMMARY REPORT
-    # =========================================================
     print("\n" + "=" * 60)
     print("  WAREHOUSE OPERATIONS ANALYTICS — PIPELINE SUMMARY")
     print("=" * 60)
