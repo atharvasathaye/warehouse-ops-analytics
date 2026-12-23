@@ -165,7 +165,7 @@ def build_tms_feed(
                     dt += timedelta(hours=random.uniform(-shift_hours, shift_hours))
                     r["carrier_handoff_date"] = dt.strftime("%Y-%m-%dT%H:%M:%S")
                     shifted += 1
-                except Exception:
+                except (ValueError, TypeError):  # unparseable date: leave it unshifted
                     pass
         
         manifest["tms"]["shifted_handoff_date_count"] = shifted

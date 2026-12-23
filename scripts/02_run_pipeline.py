@@ -294,7 +294,7 @@ def run_pipeline(dry_run: bool = False, skip_api: bool = False) -> None:
     print("\n" + "=" * 60)
     print("  WAREHOUSE OPERATIONS ANALYTICS — PIPELINE SUMMARY")
     print("=" * 60)
-    print(f"\n  Data Ingested:")
+    print("\n  Data Ingested:")
     print(f"    WMS:  {len(wms_orders):>8,} orders | {len(wms_order_items):>8,} items")
     print(f"    ERP:  {len(erp_items):>8,} products")
     print(f"    TMS:  {len(tms_shipments):>8,} shipments")
@@ -304,7 +304,7 @@ def run_pipeline(dry_run: bool = False, skip_api: bool = False) -> None:
         for sev in ["CRITICAL", "WARNING", "INFO"]:
             if sev in severity_counts.index:
                 print(f"    {sev}: {severity_counts[sev]:,}")
-    print(f"\n  KPI Summary:")
+    print("\n  KPI Summary:")
     print(kpi_summary.to_string(index=False))
     print("\n" + "=" * 60 + "\n")
 
