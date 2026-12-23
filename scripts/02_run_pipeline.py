@@ -13,7 +13,6 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-import yaml
 
 # Ensure project root is on sys.path for imports
 project_root = Path(__file__).resolve().parent.parent
@@ -23,7 +22,7 @@ if str(project_root) not in sys.path:
 from src.ingestion import wms_ingest, erp_ingest, tms_ingest
 from src.reconciliation import cross_system_matcher, quantity_checker, timestamp_validator, exception_report
 from src.kpis import inventory_metrics, order_metrics, delivery_metrics, productivity_metrics
-from src.utils.helpers import load_config, get_project_root, ensure_directories
+from src.utils.helpers import load_config, get_project_root
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -295,7 +294,7 @@ def run_pipeline(dry_run: bool = False, skip_api: bool = False) -> None:
     print("\n" + "=" * 60)
     print("  WAREHOUSE OPERATIONS ANALYTICS — PIPELINE SUMMARY")
     print("=" * 60)
-    print(f"\n  Data Ingested:")
+    print("\n  Data Ingested:")
     print(f"    WMS:  {len(wms_orders):>8,} orders | {len(wms_order_items):>8,} items")
     print(f"    ERP:  {len(erp_items):>8,} products")
     print(f"    TMS:  {len(tms_shipments):>8,} shipments")
@@ -305,7 +304,7 @@ def run_pipeline(dry_run: bool = False, skip_api: bool = False) -> None:
         for sev in ["CRITICAL", "WARNING", "INFO"]:
             if sev in severity_counts.index:
                 print(f"    {sev}: {severity_counts[sev]:,}")
-    print(f"\n  KPI Summary:")
+    print("\n  KPI Summary:")
     print(kpi_summary.to_string(index=False))
     print("\n" + "=" * 60 + "\n")
 

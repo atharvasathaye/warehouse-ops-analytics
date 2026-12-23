@@ -1,7 +1,6 @@
 """
 Tests for KPI computation modules.
 """
-import pytest
 import pandas as pd
 from src.kpis import inventory_metrics, order_metrics, delivery_metrics, productivity_metrics
 
